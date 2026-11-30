@@ -76,10 +76,11 @@ For each proposed audience:
 - Refuse to overwrite an audience with the same display name; pick a unique
   suffix instead
 
-Every Admin write is gated inside `ga4_admin.py`: it prints a scrubbed proposal
-and asks `y/N` for that operation. Run it in an interactive terminal; piped
-input, EOF and cancellation refuse the write. There is no bypass flag. MCP
-stdio tools provide previews; `confirm=true` returns `confirmation_required`
-without terminal approval. Never chain writes.
+Every Admin write is gated inside `ga4_admin.py`: in a terminal it prints a
+scrubbed proposal and asks `y/N` per operation; piped input, EOF and
+cancellation refuse it. There is no bypass flag; MCP tools only preview and
+`confirm=true` returns `confirmation_required`. Over MCP, propose the writes;
+the owner approves them on the connector's approvals page. Agents never
+approve, never open or submit that page and never chain writes.
 
 Build local definitions with ga4_audience_templates.py or MCP audience_template. Supported templates are event_participants, event_parameter_threshold and event_sequence; see docs/AUDIENCE_TEMPLATES.md for exact scopes and duration semantics. Creation is a separate action through the existing y/N gate. Do not claim these reproduce undocumented GA4 UI lifecycle templates.

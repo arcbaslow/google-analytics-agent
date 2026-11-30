@@ -120,7 +120,7 @@ Authenticate on the machine running the server before querying it. `uvx` install
 
 Use `ga4_data.py --property 123 --metadata --json` to discover report fields, or `--check-compatibility --metrics sessions --dimensions date --json` for an explicit Core compatibility check. MCP exposes these as `report_metadata` and `check_compatibility`. See [report fields](docs/REPORT_FIELDS.md).
 
-Read tools cover audits, reports, context, funnels, events, quality and property configuration. MCP write tools return previews. `confirm=true` cannot supply terminal approval. Use `propose_admin_write` to prepare an expiring, single-use proposal, then run its approval command yourself and answer `y/N`. See the [approval workflow](docs/APPROVALS.md) and [registered tools](scripts/ga4_mcp.py).
+Read tools cover audits, reports, context, funnels, events, quality and property configuration. MCP write tools return previews. `confirm=true` cannot supply approval. Use `propose_admin_write` to prepare an expiring, single-use proposal of 1-10 writes. Approve it yourself on the connector's approvals page (`approval_url`), or for CLI use run its approval command and answer `y/N` per operation; agents never approve. See the [approval workflow](docs/APPROVALS.md) and [registered tools](scripts/ga4_mcp.py).
 
 ## Everyday commands
 
@@ -145,7 +145,7 @@ Additional adapters have separate, explicit contracts:
 
 ### Configuration writes
 
-Admin writes require the appropriate property role and `analytics.edit` scope; print the sign-in command with `python scripts/ga4_auth.py --adc --write`. Every `ga4_admin.py` write prints the proposed change and asks `y/N` in an interactive terminal before any API call. Cancellation, EOF and piped input refuse the operation. There is no bypass flag; approve each write separately.
+Admin writes require the appropriate property role and `analytics.edit` scope; print the sign-in command with `python scripts/ga4_auth.py --adc --write`. Every `ga4_admin.py` write prints the proposed change and asks `y/N` in an interactive terminal before any API call. Cancellation, EOF and piped input refuse the operation. The only other path is a proposal the owner approves on the connector's approvals page. There is no bypass flag.
 
 ### Interpreting an audit
 

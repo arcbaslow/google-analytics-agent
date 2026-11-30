@@ -57,10 +57,11 @@ The script validates `parameter_name` before calling the API:
 Archived definitions cannot be undone, but the slot is freed. Use the
 `ga4-property` agent to identify definitions with no data flowing.
 
-Every Admin write is gated inside `ga4_admin.py`: it prints a scrubbed proposal
-and asks `y/N` for that operation. Run it in an interactive terminal; piped
-input, EOF and cancellation refuse the write. There is no bypass flag. MCP
-stdio tools provide previews; `confirm=true` returns `confirmation_required`
-without terminal approval. Never chain writes.
+Every Admin write is gated inside `ga4_admin.py`: in a terminal it prints a
+scrubbed proposal and asks `y/N` per operation; piped input, EOF and
+cancellation refuse it. There is no bypass flag; MCP tools only preview and
+`confirm=true` returns `confirmation_required`. Over MCP, propose the writes;
+the owner approves them on the connector's approvals page. Agents never
+approve, never open or submit that page and never chain writes.
 
-MCP propose_admin_write saves one exact Admin proposal for an expiring, single-use terminal approval. The user must run its approval_command and answer the existing y/N prompt themselves; agents must not supply approval. admin_proposal_status only reads the outcome. There is no MCP execute tool, and confirm=true remains insufficient. Refused or failed proposals cannot be replayed; applied:null means the result is unknown. See docs/APPROVALS.md.
+MCP propose_admin_write saves one Admin write, or 1-10 writes as operations, in one expiring, single-use proposal. The owner approves it on the connector's approvals page (the result carries approval_url) or, for CLI use, runs its approval_command and answers y/N per operation. Agents never approve, never open or submit the approvals page and never answer the prompt. Operations run in order and stop at the first failure; the outcome lists each operation's status. admin_proposal_status only reads the outcome. There is no MCP execute tool, and confirm=true remains insufficient. Refused or failed proposals cannot be replayed; applied:null on an operation means its result is unknown. See docs/APPROVALS.md.

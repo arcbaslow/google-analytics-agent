@@ -111,6 +111,8 @@ Every feature is a Python CLI. Same flags across runtimes.
 For every Admin API write (audiences, event rules, custom defs, key
 events), print the resolved JSON or proposed change first, then ask the
 user `y/N` before executing. Do not chain writes without confirmation.
+Over MCP, save the writes with `propose_admin_write` and leave approval to
+the owner on the connector's approvals page; never approve a proposal.
 
 ## Funnels
 
@@ -185,11 +187,13 @@ vertical and appends a band + interpretation phrase to the finding line.
   analysis here works for e-commerce, lead-gen, SaaS, content, anything
   expressible as an ordered list of GA4 events.
 
-Every Admin write is gated inside `ga4_admin.py`: it prints a scrubbed proposal
-and asks `y/N` for that operation. Run it in an interactive terminal; piped
-input, EOF and cancellation refuse the write. There is no bypass flag. MCP
-stdio tools provide previews; `confirm=true` returns `confirmation_required`
-without terminal approval. Never chain writes.
+Every Admin write is gated inside `ga4_admin.py`: in a terminal it prints a
+scrubbed proposal and asks `y/N` for that operation; piped input, EOF and
+cancellation refuse the write. The only other path is the connector's
+approvals page, where the owner signs in and approves a saved proposal. There
+is no bypass flag. MCP stdio tools provide previews; `confirm=true` returns
+`confirmation_required` without approval. Never chain writes; put related
+writes in one proposal and leave its approval to the owner.
 
 PII scrubbing also applies to Admin responses, cached data, context, MCP and
 rendered reports. Sensitive camelCase/custom-dimension keys and encoded email
@@ -263,7 +267,7 @@ Use ga4_admin.py --property ID --user-provided-data to read alpha UPD settings, 
 
 Key-event capacity uses the API custom flag: default key events do not consume the custom limit. At the Standard boundary, creation reads the current property service level: Standard permits 30 custom key events and Analytics 360 permits 50. Unknown service levels defer enforcement to the API. Auth --check --write reports edit-scope evidence and rejects missing or unknown edit scopes; declared scopes are distinguished from granted scopes and do not establish a property role. Legacy OAuth never adds unconsented scopes to stored credentials. Each write still requires its own y/N approval.
 
-MCP propose_admin_write saves one exact Admin proposal for an expiring, single-use terminal approval. The user must run its approval_command and answer the existing y/N prompt themselves; agents must not supply approval. admin_proposal_status only reads the outcome. There is no MCP execute tool, and confirm=true remains insufficient. Refused or failed proposals cannot be replayed; applied:null means the result is unknown. See docs/APPROVALS.md.
+MCP propose_admin_write saves one Admin write, or 1-10 writes as operations, in one expiring, single-use proposal. The owner approves it on the connector's approvals page (the result carries approval_url) or, for CLI use, runs its approval_command and answers y/N per operation. Agents never approve, never open or submit the approvals page and never answer the prompt. Operations run in order and stop at the first failure; the outcome lists each operation's status. admin_proposal_status only reads the outcome. There is no MCP execute tool, and confirm=true remains insufficient. Refused or failed proposals cannot be replayed; applied:null on an operation means its result is unknown. See docs/APPROVALS.md.
 
 Advertising conversions use the separate ga4_advertising.py alpha adapter and MCP advertising_report/conversion_metadata. Require explicit dates, select DATA_DRIVEN or LAST_CLICK, and discover conversionActions IDs from alpha metadata. Do not substitute key events or session-acquisition metrics. Check complete and section_verified; eligibility and live access remain unverified. Reads are bounded and uncached. See docs/ADVERTISING.md.
 

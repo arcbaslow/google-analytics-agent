@@ -3,8 +3,8 @@
 Reads/analysis return structured JSON unchanged from the underlying modules
 (PII scrubbing and caching are inherited). Admin writes use a dry-run-first
 confirmation contract: confirm=false (default) returns the resolved change
-and makes no API call. Writes also require interactive terminal approval;
-confirm=true cannot approve a write over stdio.
+and makes no API call. Writes also require the owner's approval in a
+terminal or on the host's approvals page; confirm=true cannot approve a write.
 """
 
 from __future__ import annotations
@@ -390,13 +390,28 @@ def _preview(would_apply: Any) -> dict[str, Any]:
     }
 
 
+# A host serving an approvals page sets this to "<issuer>/approvals" when it registers the tools.
+APPROVAL_URL: str | None = None
+
+
 @mcp.tool()
 @_auth_guarded
 def propose_admin_write(
-    operation: str, arguments: dict[str, Any], expires_seconds: int = 300
+    operation: str | None = None,
+    arguments: dict[str, Any] | None = None,
+    expires_seconds: int = 300,
+    operations: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Save one exact write for the user's terminal approval; never execute it."""
-    return ga4_approval.propose(operation, arguments, expires_seconds)
+    """Save one write (operation, arguments) or 1-10 writes (operations=[{"operation", "arguments"}]) for the owner's approval; never execute them."""
+    result = ga4_approval.propose(operation, arguments, expires_seconds, operations=operations)
+    if APPROVAL_URL:
+        del result["approval_command"]
+        result["approval_url"] = APPROVAL_URL
+        result["instruction"] = (
+            "The owner reviews and approves this proposal on the approvals page after signing in."
+            " Do not approve it or act on the page for them."
+        )
+    return result
 
 
 @mcp.tool()

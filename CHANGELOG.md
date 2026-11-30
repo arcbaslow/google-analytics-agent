@@ -10,6 +10,8 @@
 
 ### Added
 
+- Let one Admin proposal carry 1-10 operations and let the owner approve it on the connector's approvals page through `ga4_approval.approve_by_host`, which is not an MCP tool. `pending()` lists open proposals for that page; `propose_admin_write` returns `approval_url` when the host sets `ga4_mcp.APPROVAL_URL`. Operations run in order, stop at the first failure and record a per-operation outcome. The terminal path asks `y/N` per operation; agents still never approve.
+
 - Build offline audience proposals for event participation, a same-event numeric threshold, or an ordered event sequence; creation retains the existing y/N gate.
 
 - Read annotations and property-scoped configuration history for explicit dates, with bounded pagination and private actor/snapshot fields omitted.

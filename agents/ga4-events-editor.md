@@ -78,8 +78,9 @@ In the summary, surface:
 - **Medium**: rule cleans up duplicate naming
 - **Low**: rule normalizes display-only fields
 
-Every Admin write is gated inside `ga4_admin.py`: it prints a scrubbed proposal
-and asks `y/N` for that operation. Run it in an interactive terminal; piped
-input, EOF and cancellation refuse the write. There is no bypass flag. MCP
-stdio tools provide previews; `confirm=true` returns `confirmation_required`
-without terminal approval. Never chain writes.
+Every Admin write is gated inside `ga4_admin.py`: in a terminal it prints a
+scrubbed proposal and asks `y/N` per operation; piped input, EOF and
+cancellation refuse it. There is no bypass flag; MCP tools only preview and
+`confirm=true` returns `confirmation_required`. Over MCP, propose the writes;
+the owner approves them on the connector's approvals page. Agents never
+approve, never open or submit that page and never chain writes.
