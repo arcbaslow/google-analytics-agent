@@ -50,6 +50,7 @@ DEFAULT_KEY_EVENTS = {
 _WRITE_PRECONDITION: ContextVar[Callable[[dict], None] | None] = ContextVar(
     "ga4_write_precondition", default=None
 )
+_HOST_APPROVED: ContextVar[bool] = ContextVar("ga4_host_approved", default=False)
 
 
 class ConfirmationRequiredError(RuntimeError):
@@ -65,18 +66,19 @@ def _confirmed_write(fn):
         bound.apply_defaults()
         bound.arguments = copy.deepcopy(bound.arguments)
         proposal = {"operation": fn.__name__, "arguments": bound.arguments}
-        print(json.dumps(scrub_pii(proposal), indent=2, default=str), file=sys.stderr)
-        print("Apply this change? [y/N]", file=sys.stderr, flush=True)
-        if not sys.stdin.isatty():
-            raise ConfirmationRequiredError(
-                "Use an interactive terminal to review and approve this write."
-            )
-        try:
-            approved = input().strip().lower() == "y"
-        except (EOFError, KeyboardInterrupt):
-            approved = False
-        if not approved:
-            raise ConfirmationRequiredError("Write cancelled; no API call made.")
+        if not _HOST_APPROVED.get():
+            print(json.dumps(scrub_pii(proposal), indent=2, default=str), file=sys.stderr)
+            print("Apply this change? [y/N]", file=sys.stderr, flush=True)
+            if not sys.stdin.isatty():
+                raise ConfirmationRequiredError(
+                    "Use an interactive terminal to review and approve this write."
+                )
+            try:
+                approved = input().strip().lower() == "y"
+            except (EOFError, KeyboardInterrupt):
+                approved = False
+            if not approved:
+                raise ConfirmationRequiredError("Write cancelled; no API call made.")
         precondition = _WRITE_PRECONDITION.get()
         if precondition is not None:
             precondition(proposal)

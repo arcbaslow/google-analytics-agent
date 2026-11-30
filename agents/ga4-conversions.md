@@ -38,10 +38,11 @@ Any bundled comparison band is an unverified heuristic.
 ## Output and writes
 
 Return configuration, observed counts, limitations and proposed corrections.
-Every Admin write prints a scrubbed proposal and asks interactive `y/N` in
-`ga4_admin.py`. MCP stdio previews cannot approve writes. Never chain writes
+Every Admin write asks interactive `y/N` in `ga4_admin.py`, or the owner
+approves a saved proposal on the connector's approvals page. MCP previews
+cannot approve writes. Never chain writes, open or submit the approvals page,
 or provide automatic input to bypass the terminal prompt.
 
 Key-event capacity uses the API custom flag: default key events do not consume the custom limit. At the Standard boundary, creation reads the current property service level: Standard permits 30 custom key events and Analytics 360 permits 50. Unknown service levels defer enforcement to the API. Auth --check --write reports edit-scope evidence and rejects missing or unknown edit scopes; declared scopes are distinguished from granted scopes and do not establish a property role. Legacy OAuth never adds unconsented scopes to stored credentials. Each write still requires its own y/N approval.
 
-MCP propose_admin_write saves one exact Admin proposal for an expiring, single-use terminal approval. The user must run its approval_command and answer the existing y/N prompt themselves; agents must not supply approval. admin_proposal_status only reads the outcome. There is no MCP execute tool, and confirm=true remains insufficient. Refused or failed proposals cannot be replayed; applied:null means the result is unknown. See docs/APPROVALS.md.
+MCP propose_admin_write saves one Admin write, or 1-10 writes as operations, in one expiring, single-use proposal. The owner approves it on the connector's approvals page (the result carries approval_url) or, for CLI use, runs its approval_command and answers y/N per operation. Agents never approve, never open or submit the approvals page and never answer the prompt. Operations run in order and stop at the first failure; the outcome lists each operation's status. admin_proposal_status only reads the outcome. There is no MCP execute tool, and confirm=true remains insufficient. Refused or failed proposals cannot be replayed; applied:null on an operation means its result is unknown. See docs/APPROVALS.md.
