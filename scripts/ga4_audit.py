@@ -145,15 +145,54 @@ def run_quality(property_id, days=28):
             }
         )
 
+    source_truncated = False
     try:
         src_report = ga4_data.run_report(
             property_id=property_id,
             metrics=["sessions"],
             dimensions=["sessionSource"],
             days=days,
+            include_metadata=True,
         )
         if src_report.get("complete") is False:
             raise ValueError("session-source report is incomplete")
+        metadata = src_report.get("metadata", {})
+        pages = metadata.get("pages") or [metadata]
+        source_truncated = any(page.get("data_truncation_reasons") for page in pages)
+        if source_truncated:
+            incomplete.append("session_source_truncation")
+            data["source_share_scope"] = "returned_sessions"
+            summary_bits.append("source shares provisional (returned sessions only)")
+        for field, title, detail in (
+            (
+                "subject_to_thresholding",
+                "Source report is subject to thresholding",
+                "Threshold eligibility alone does not establish that sessions were removed.",
+            ),
+            (
+                "data_loss_from_other_row",
+                "Source report has (other) rollup",
+                "Some dimension values were grouped in the aggregate table.",
+            ),
+            (
+                "sampling",
+                "Source report is sampled",
+                "The session mix is estimated from a sample of events.",
+            ),
+            (
+                "schema_restriction_response",
+                "Source report has schema restrictions",
+                "GA4 reports active restrictions on metrics in this report.",
+            ),
+            (
+                "empty_reason",
+                "GA4 supplied an empty-result reason for the source report",
+                "Inspect the source response metadata for the reported reason.",
+            ),
+        ):
+            if any(page.get(field) for page in pages):
+                findings.append({"severity": "Low", "title": title, "detail": detail})
+                data["source_response_metadata"] = metadata
         total = 0
         not_set = 0
         direct = 0
@@ -168,7 +207,7 @@ def run_quality(property_id, days=28):
         if total:
             not_set_share = not_set / total
             direct_share = direct / total
-            data["sessions_total"] = total
+            data["returned_source_sessions" if source_truncated else "sessions_total"] = total
             data["direct_share"] = direct_share
             data["not_set_share"] = not_set_share
         else:
@@ -204,7 +243,7 @@ def run_quality(property_id, days=28):
             }
         )
 
-    if direct_share > 0.30:
+    if not source_truncated and direct_share > 0.30:
         sev = "Critical" if direct_share > 0.50 else "High"
         findings.append(
             {
@@ -216,7 +255,7 @@ def run_quality(property_id, days=28):
             }
         )
 
-    if not_set_share > 0.05:
+    if not source_truncated and not_set_share > 0.05:
         sev = "High" if not_set_share > 0.10 else "Medium"
         findings.append(
             {

@@ -42,3 +42,8 @@ Return confidence, incomplete checks, measured sampling/source shares and
 available metadata. Distinguish observations from hypotheses and keep errors
 visible. Attach `metric` and `metric_value` only when their units and meaning
 match the reported measure. See `skills/ga4/references/sampling-thresholds.md`.
+
+If any sessionSource page reports data truncation, direct and (not set) shares
+describe only the sessions in the returned rows. Report those shares as
+provisional and mark source coverage incomplete. The missing session count and
+full-window shares are unknown. Threshold eligibility alone is advisory.
