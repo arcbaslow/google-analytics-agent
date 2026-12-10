@@ -265,6 +265,16 @@ def test_cli_source_mix(monkeypatch, capsys, source, signal):
         assert not diagnoses
     elif signal == "truncated":
         assert data[metric] == 0.8
+        assert data["source_response_metadata"]["pages"] == [page, later]
+        monkeypatch.setattr(sys, "argv", ["ga4_audit.py", "--property", "100001", "--format", "md"])
+        assert ga4_audit.main() == 0
+        markdown = capsys.readouterr().out
+        assert "source shares provisional" in markdown
+        assert "High (direct)/(none) share" not in markdown
+        assert "High (not set) share" not in markdown
+        assert "UTM tagging gaps" not in markdown
+        assert "Server-side tag misconfiguration" not in markdown
+        assert all("band " not in line for line in markdown.splitlines() if "ga4-quality" in line)
         assert data["returned_source_sessions"] == 100
         assert "sessions_total" not in data
         assert audit["confidence"] in {"low", "very_low"}

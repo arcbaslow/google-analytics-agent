@@ -162,6 +162,7 @@ def run_quality(property_id, days=28):
         if source_truncated:
             incomplete.append("session_source_truncation")
             data["source_share_scope"] = "returned_sessions"
+            data["source_response_metadata"] = metadata
             summary_bits.append("source shares provisional (returned sessions only)")
         for field, title, detail in (
             (
