@@ -18,6 +18,7 @@ verdicts flow into the rendered report.
 """
 
 import json
+import sys
 from pathlib import Path
 
 import ga4_admin
@@ -28,6 +29,7 @@ import ga4_definitions
 import ga4_events
 import ga4_funnel
 import ga4_report
+import pytest
 
 FIXTURES = Path(__file__).parent / "fixtures" / "audit"
 
@@ -219,3 +221,70 @@ def test_problem_audit_markdown_groups_by_severity(monkeypatch):
     # Benchmark enrichment: 55% direct share is far above the ecommerce p75
     # (32%), a "lower_better" metric -> critical interpretation rendered inline.
     assert "interpretation critical" in md
+
+
+@pytest.mark.parametrize("source", ["(direct)", "(not set)"])
+@pytest.mark.parametrize("signal", ["truncated", "clean", "threshold", "legacy", "partial"])
+def test_cli_source_mix(monkeypatch, capsys, source, signal):
+    scenario = _load_scenario("healthy.json")
+    page = {"data_truncation_reasons": []} if signal != "legacy" else {"sampling": []}
+    later = dict(page)
+    if signal == "truncated":
+        later["data_truncation_reasons"] = [{"data_truncation_message": "Date range truncated"}]
+    elif signal == "threshold":
+        later["subject_to_thresholding"] = True
+    scenario["run_report"]["sessionSource"] = {
+        "rows": [
+            {"sessionSource": source, "sessions": "80"},
+            {"sessionSource": "google", "sessions": "20"},
+        ],
+        "complete": signal != "partial",
+        "metadata": {**page, "pages": [page, later]},
+    }
+    _wire(monkeypatch, scenario)
+    report = ga4_data.run_report
+
+    def report_with_metadata(*args, **kwargs):
+        result = report(*args, **kwargs)
+        if kwargs.get("dimensions") == ["sessionSource"] and not kwargs.get("include_metadata"):
+            return {key: value for key, value in result.items() if key != "metadata"}
+        return result
+
+    monkeypatch.setattr(ga4_data, "run_report", report_with_metadata)
+    monkeypatch.setattr(ga4_audit.ga4_auth, "get_credentials", lambda **_: None)
+    monkeypatch.setattr(sys, "argv", ["ga4_audit.py", "--property", "100001", "--format", "json"])
+    assert ga4_audit.main() == 0
+    audit = json.loads(capsys.readouterr().out)
+    quality = next(agent for agent in audit["agents"] if agent["agent"] == "ga4-quality")
+    data = quality["data"]
+    metric = "direct_share" if source == "(direct)" else "not_set_share"
+    diagnoses = [f for f in quality["findings"] if f.get("metric") == metric]
+    if signal == "partial":
+        assert data[metric] is None
+        assert "session_source" in data["incomplete_checks"]
+        assert not diagnoses
+    elif signal == "truncated":
+        assert data[metric] == 0.8
+        assert data["source_response_metadata"]["pages"] == [page, later]
+        monkeypatch.setattr(sys, "argv", ["ga4_audit.py", "--property", "100001", "--format", "md"])
+        assert ga4_audit.main() == 0
+        markdown = capsys.readouterr().out
+        assert "source shares provisional" in markdown
+        assert "High (direct)/(none) share" not in markdown
+        assert "High (not set) share" not in markdown
+        assert "UTM tagging gaps" not in markdown
+        assert "Server-side tag misconfiguration" not in markdown
+        assert all("band " not in line for line in markdown.splitlines() if "ga4-quality" in line)
+        assert data["returned_source_sessions"] == 100
+        assert "sessions_total" not in data
+        assert audit["confidence"] in {"low", "very_low"}
+        assert not data["checks_complete"]
+        assert "provisional" in quality["summary"]
+        assert not diagnoses
+    else:
+        assert data["checks_complete"]
+        assert data["sessions_total"] == 100
+        assert diagnoses[0]["metric_value"] == 0.8
+        assert any("thresholding" in f["title"] for f in quality["findings"]) == (
+            signal == "threshold"
+        )
