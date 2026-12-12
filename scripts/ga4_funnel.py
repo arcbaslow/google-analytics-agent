@@ -43,13 +43,16 @@ def validate_steps(property_id, steps, days=7, drop_missing=False):
         info = check["events"].get(step, {})
         if info.get("present"):
             validated.append(step)
+        elif info.get("present") is not False:
+            validated.append(step)
+            warnings.append(f"coverage indeterminate for step '{step}' - retained")
         else:
             if drop_missing:
                 dropped.append(step)
             else:
                 validated.append(step)
             action = "dropped" if drop_missing else "retained"
-            warnings.append(f"step '{step}' has no events in last {days} days - {action}")
+            warnings.append(f"step '{step}' was not observed in the last {days} days - {action}")
     return {"validated_steps": validated, "dropped_steps": dropped, "warnings": warnings}
 
 

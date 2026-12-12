@@ -1,6 +1,7 @@
 """Tests for ga4_events: list/check, post-payment detector."""
 
 import ga4_events
+import pytest
 
 
 def test_check_events_all_present(monkeypatch):
@@ -26,6 +27,18 @@ def test_check_events_one_missing(monkeypatch):
         ga4_events,
         "run_report",
         lambda **kw: {
+            "complete": True,
+            "pages_fetched": 1,
+            "metadata": {
+                "pages": [
+                    {
+                        "sampling": [],
+                        "data_truncation_reasons": [],
+                        "subject_to_thresholding": False,
+                        "data_loss_from_other_row": False,
+                    }
+                ]
+            },
             "rows": [
                 {"eventName": "view_item", "eventCount": "1000"},
             ],
@@ -246,3 +259,89 @@ def test_param_coverage_unmapped_param_returns_none():
     out = ga4_events._param_coverage("123", "purchase", "coupon_code", total=100, days=7)
     assert out["coverage_pct"] is None
     assert "not mapped" in out["note"]
+
+
+@pytest.mark.parametrize(
+    "reason",
+    [
+        None,
+        "incomplete_pages",
+        "metadata_unavailable",
+        "data_truncation_reasons",
+        "sampling",
+        "subject_to_thresholding",
+        "data_loss_from_other_row",
+    ],
+)
+def test_report_coverage_cli_and_mcp(reason, monkeypatch, capsys):
+    import json
+    import sys
+    from unittest.mock import MagicMock
+
+    import ga4_data
+    import ga4_mcp
+    from google.analytics.data_v1beta.types import ResponseMetaData, RunReportResponse
+
+    supports_dates = "data_truncation_reasons" in ResponseMetaData.meta.fields
+    metadata = {}
+    if reason == "data_truncation_reasons":
+        if not supports_dates:
+            pytest.skip("older SDK cannot represent date truncation")
+        metadata[reason] = [{"data_truncation_message": "date range truncated"}]
+    elif reason == "metadata_unavailable":
+        metadata = None
+    elif reason == "sampling":
+        metadata["sampling_metadatas"] = [{"samples_read_count": 8, "sampling_space_size": 20}]
+    elif reason in {"subject_to_thresholding", "data_loss_from_other_row"}:
+        metadata[reason] = True
+    response = RunReportResponse(
+        metadata=metadata,
+        dimension_headers=[{"name": "eventName"}],
+        metric_headers=[{"name": "eventCount"}],
+        rows=[{"dimension_values": [{"value": "purchase"}], "metric_values": [{"value": "8"}]}],
+        row_count=2 if reason == "incomplete_pages" else 1,
+    )
+    client = MagicMock()
+    if reason == "incomplete_pages":
+        empty = RunReportResponse(response)
+        empty.rows = []
+        client.run_report.side_effect = [response, empty, response, empty]
+    else:
+        client.run_report.return_value = response
+    monkeypatch.setattr(ga4_data, "_get_data_client", lambda: client)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["ga4_events", "--property", "123", "--check-events", "purchase,refund", "--json"],
+    )
+    assert ga4_events.main() == 0
+    output = json.loads(capsys.readouterr().out)
+    assert ga4_mcp.check_events("123", ["purchase", "refund"]) == output
+    reasons = sorted(
+        set(([reason] if reason else []) + ([] if supports_dates else ["metadata_unavailable"]))
+    )
+    assert output["coverage_reasons"] == reasons
+    assert output["events"]["purchase"] == {"present": True, "event_count": 8}
+    assert output["events"]["refund"] == {
+        "present": None if reasons else False,
+        "event_count": None if reasons else 0,
+    }
+
+
+def test_later_page_threshold_applies_to_filtered_report(monkeypatch):
+    clean = {
+        "sampling": [],
+        "data_truncation_reasons": [],
+        "data_loss_from_other_row": False,
+        "subject_to_thresholding": False,
+    }
+    report = {
+        "rows": [{"eventName": "purchase", "eventCount": "8"}],
+        "complete": True,
+        "pages_fetched": 2,
+        "metadata": {**clean, "pages": [clean, {**clean, "subject_to_thresholding": True}]},
+    }
+    monkeypatch.setattr(ga4_events, "run_report", lambda **kwargs: report)
+    result = ga4_events.check_events("123", ["purchase", "refund"])
+    assert result["coverage_reasons"] == ["subject_to_thresholding"]
+    assert result["events"]["refund"] == {"present": None, "event_count": None}
