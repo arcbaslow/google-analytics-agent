@@ -301,3 +301,13 @@ automatically. See docs/REPORT_FIELDS.md for filters and limits.
 See [approval handoff](APPROVALS.md), [realtime/comparisons](EXPLORATION.md), [alpha advertising](ADVERTISING.md), [BigQuery aggregates](BIGQUERY.md), [annotations/history](CHANGE_HISTORY.md), and [audience templates](AUDIENCE_TEMPLATES.md) for the added commands. BigQuery needs its own authorized ADC scope and an explicit billing project; install `.[bigquery]`. Its SDK is free, but executing queries can incur charges. The default is a dry run. History is read-only but requires analytics.edit. New alpha methods return unsupported when absent from the installed client.
 
 Cacheable API reads expire after 15 minutes and are isolated by identity/scopes. All successful Admin writes invalidate property reads; context expires after 24 hours. Exploration, advertising, history and BigQuery reads are uncached. Context fetches pin validated public addresses and ignore proxy settings. CI coverage now excludes tests and retains the 93% floor.
+
+For event presence checks, an empty `coverage_reasons` list means the event
+report covered the requested window and pages without a reported limitation.
+A positive count is the value GA4 reported. With limited coverage it describes
+the returned data only. An unobserved name has false/0 on clean coverage and
+null/null otherwise. A clean zero concerns this report and window. Threshold
+applicability alone cannot establish whether a particular row was suppressed.
+Older SDKs or cached results lacking the date-truncation field cannot certify
+coverage. Upgrade watchdog consumers first. A legacy watchdog treats null or
+an omitted event as missing and may raise High.

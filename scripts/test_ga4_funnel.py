@@ -302,3 +302,17 @@ def test_invalid_closed_funnel_counts():
 def test_duplicate_steps_fail_before_reads():
     with pytest.raises(ValueError, match="unique"):
         ga4_funnel.build_funnel("123", ["a", "a"])
+
+
+def test_drop_missing_keeps_indeterminate_event(monkeypatch):
+    monkeypatch.setattr(
+        ga4_funnel,
+        "check_events",
+        lambda *args, **kwargs: {
+            "events": {"purchase": {"present": True}, "refund": {"present": None}}
+        },
+    )
+    result = ga4_funnel.validate_steps("123", ["purchase", "refund"], drop_missing=True)
+    assert result["validated_steps"] == ["purchase", "refund"]
+    assert not result["dropped_steps"]
+    assert "indeterminate" in result["warnings"][0]
