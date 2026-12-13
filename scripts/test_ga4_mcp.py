@@ -1,3 +1,4 @@
+import inspect
 from unittest import mock
 
 import ga4_auth
@@ -87,6 +88,19 @@ def test_list_segments_tool():
     with mock.patch.object(ga4_mcp.ga4_definitions, "list_segments", return_value=[{"name": "s"}]):
         out = ga4_mcp.list_segments()
     assert out == [{"name": "s"}]
+
+
+def test_report_tools_default_to_a_small_page():
+    with mock.patch.object(ga4_mcp.ga4_data, "run_report", return_value={"rows": []}) as rr:
+        ga4_mcp.report(property_id="123", metrics=["sessions"], dimensions=["pagePath"])
+        ga4_mcp.report(property_id="123", metrics=["sessions"], dimensions=["pagePath", "date"])
+    top, trend = rr.call_args_list
+    assert top.kwargs["limit"] == 200
+    assert top.kwargs["order_bys"] == [{"metric": {"metric_name": "sessions"}, "desc": True}]
+    assert trend.kwargs["order_bys"] is None
+    assert trend.kwargs["dimensions"] == ["date", "pagePath"]
+    for tool in (ga4_mcp.realtime_report, ga4_mcp.comparison_report, ga4_mcp.advertising_report):
+        assert inspect.signature(tool).parameters["limit"].default == 200
 
 
 def test_run_saved_report_tool():
