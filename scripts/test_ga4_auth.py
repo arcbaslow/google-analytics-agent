@@ -181,6 +181,29 @@ def test_refresh_if_needed_refreshes_and_persists_when_expired(monkeypatch):
     assert saved["token"] == "new-token"
 
 
+def test_legacy_credentials_refresh_when_file_has_no_access_token(monkeypatch, tmp_cache_dir):
+    def _refresh(self, request):
+        assert self.refresh_token == "r"
+        self.token = "new-token"
+        self.expiry = datetime.datetime(2099, 1, 1)
+
+    monkeypatch.setattr("google.oauth2.credentials.Credentials.refresh", _refresh)
+    ga4_auth._save_credentials(
+        {
+            "refresh_token": "r",
+            "token_uri": "u",
+            "client_id": "c",
+            "client_secret": "s",
+            "scopes": ga4_auth.SCOPES_READ,
+        }
+    )
+
+    creds = ga4_auth._legacy_credentials(write=False)
+
+    assert creds.token == "new-token"
+    assert ga4_auth._load_credentials()["token"] == "new-token"
+
+
 # ---------- OAuth installed-app fallback ----------
 
 
