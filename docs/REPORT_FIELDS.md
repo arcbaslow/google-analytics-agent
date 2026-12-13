@@ -74,3 +74,19 @@ Use ga4_admin.py --property ID --user-provided-data to read alpha UPD settings, 
 Key-event capacity uses the API custom flag: default key events do not consume the custom limit. At the Standard boundary, creation reads the current property service level: Standard permits 30 custom key events and Analytics 360 permits 50. Unknown service levels defer enforcement to the API. Auth --check --write reports edit-scope evidence and rejects missing or unknown edit scopes; declared scopes are distinguished from granted scopes and do not establish a property role. Legacy OAuth never adds unconsented scopes to stored credentials. Each write still requires its own y/N approval.
 
 Saved CSV report files preserve their rendered line endings on Windows, including quoted multiline fields, without introducing blank rows.
+
+### Generic MCP `report`
+
+The default limit is 200 rows. With a calendar dimension such as `date`, `yearMonth`,
+or `isoYearIsoWeek`, the tool sorts calendar dimensions first. An incomplete result
+is an earliest prefix. Later buckets can be absent and the final returned bucket can
+contain only some breakdown rows. Start with `dimensions=["date"]` for the trend,
+then request detail for the period of interest. For a period total request the metric
+without breakdown dimensions. Summing ranked slices can miss omitted rows or double
+count users. Recurring dimensions such as `dayOfWeek` alone use first-metric ranking.
+
+`row_scope.order` identifies chronological or descending first-metric order. For
+readable chronological values the scope reports the first, last and number of distinct
+observed buckets of its leading dimension. These describe returned rows only.
+`complete` describes pagination. GA4 sampling, thresholding and other reporting
+limitations can still affect a fully paginated result.

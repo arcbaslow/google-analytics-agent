@@ -246,3 +246,86 @@ def test_write_tool_confirm_executes(tool_name, kwargs, admin_attr):
     assert out["preview"] is False
     assert out["applied"] is True
     assert out["result"] == sentinel
+
+
+def registered_report(dimensions, **options):
+    import asyncio
+
+    result = asyncio.run(
+        ga4_mcp.mcp.call_tool(
+            "report",
+            {
+                "property_id": "123",
+                "metrics": ["sessions"],
+                "dimensions": dimensions,
+                **options,
+            },
+        )
+    )
+    return result[1] if isinstance(result, tuple) else result.structured_content
+
+
+def test_registered_report_trend_prefix_and_rollup(monkeypatch):
+    from google.analytics.data_v1beta.types import RunReportResponse
+
+    client = mock.Mock()
+    monkeypatch.setattr(ga4_mcp.ga4_data, "_get_data_client", lambda: client)
+
+    def respond(request, **kwargs):
+        names = [d.name for d in request.dimensions]
+        assert [o.dimension.dimension_name for o in request.order_bys] == names
+        breakdown = names == ["date", "pagePath"]
+        assert breakdown or names == ["date"]
+        rows = []
+        for day in range(1, 29):
+            for path in range(10 if breakdown else 1):
+                values = [f"202601{day:02}"]
+                if breakdown:
+                    values.append(f"/p{path}")
+                sessions = (100 if day == 28 else 1) * (1 if breakdown else 10)
+                rows.append(
+                    {
+                        "dimension_values": [{"value": v} for v in values],
+                        "metric_values": [{"value": str(sessions)}],
+                    }
+                )
+        return RunReportResponse(
+            dimension_headers=[{"name": n} for n in names],
+            metric_headers=[{"name": "sessions"}],
+            row_count=len(rows),
+            rows=rows[request.offset : request.offset + request.limit],
+        )
+
+    client.run_report.side_effect = respond
+    for options, day, paths in [({}, 20, 10), ({"limit": 203}, 21, 3)]:
+        report = registered_report(["pagePath", "date"], **options)
+        last = f"202601{day}"
+        assert report["incomplete_reason"] == "row_limit"
+        assert report["row_scope"] == {
+            "order": "chronological",
+            "dimension": "date",
+            "first_observed": "20260101",
+            "last_observed": last,
+            "observed_buckets": day,
+            "last_bucket_may_be_partial": True,
+        }
+        assert sum(row["date"] == last for row in report["rows"]) == paths
+        assert max(int(row["sessions"]) for row in report["rows"]) == 1
+    trend = registered_report(["date"])
+    assert trend["complete"] and trend["row_scope"]["observed_buckets"] == 28
+    assert trend["rows"][-1] == {"date": "20260128", "sessions": "1000"}
+    assert "last_bucket_may_be_partial" not in trend["row_scope"]
+
+
+@pytest.mark.parametrize("dimension", ["yearMonth", "isoYearIsoWeek", "dayOfWeek"])
+def test_registered_report_calendar_and_recurring_dimensions(dimension):
+    with mock.patch.object(ga4_mcp.ga4_data, "run_report", return_value={"rows": []}) as run:
+        scope = registered_report(["pagePath", dimension])["row_scope"]
+    if dimension == "dayOfWeek":
+        assert scope == {"order": "metric_desc", "metric": "sessions"}
+        assert run.call_args.kwargs["order_bys"] == [
+            {"metric": {"metric_name": "sessions"}, "desc": True}
+        ]
+    else:
+        assert scope == {"order": "chronological", "dimension": dimension}
+        assert run.call_args.kwargs["dimensions"] == [dimension, "pagePath"]
