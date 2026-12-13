@@ -28,6 +28,7 @@ import ga4_explore
 import ga4_funnel
 from ga4_transport import error_result, read_budget
 from ga4_utils import scrub_pii
+from mcp.types import ToolAnnotations
 
 
 def _resolve_version() -> str:
@@ -59,6 +60,9 @@ else:
     mcp = MCPServer("google-analytics-agent", version=_resolve_version())
 
 F = TypeVar("F", bound=Callable[..., Any])
+
+# mcp 2.x renames the field and keeps readOnlyHint as its alias.
+READ = ToolAnnotations.model_validate({"readOnlyHint": True})
 
 # The CLI keeps 10000; an MCP result lands in the model's context.
 DEFAULT_ROW_LIMIT = 200
@@ -114,7 +118,7 @@ def _auth_guarded(fn: F) -> F:
     return cast(F, wrapper)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 @_auth_guarded
 def bigquery_dry_run(
     billing_project: str,
@@ -148,7 +152,7 @@ def bigquery_dry_run(
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 @_auth_guarded
 def realtime_report(
     property_id: str,
@@ -166,7 +170,7 @@ def realtime_report(
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 @_auth_guarded
 def comparison_report(
     property_id: str,
@@ -185,14 +189,14 @@ def comparison_report(
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 @_auth_guarded
 def reporting_annotations(property_id: str, start_date: str, end_date: str) -> dict[str, Any]:
     """Read annotations in an explicit date range; annotations do not prove causation."""
     return ga4_admin.list_annotations(property_id, start_date, end_date)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 @_auth_guarded
 def change_history(
     account_id: str, property_id: str, start_date: str, end_date: str
@@ -201,7 +205,7 @@ def change_history(
     return ga4_admin.search_change_history(account_id, property_id, start_date, end_date)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 @_auth_guarded
 def audience_template(
     template: str,
@@ -218,14 +222,14 @@ def audience_template(
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 def benchmarks(vertical: str = "other") -> dict[str, Any]:
     """Return unverified heuristic bands for a vertical, with provenance labels."""
     v = ga4_benchmarks.normalize_vertical(vertical)
     return {"vertical": v, "bands": ga4_benchmarks.benchmarks_for(v)}
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 @_auth_guarded
 def audit(property_id: str, days: int = 28, vertical: str | None = None) -> dict[str, Any]:
     """Run the full GA4 audit. Returns agent outputs, context, vertical, confidence."""
@@ -240,14 +244,14 @@ def audit(property_id: str, days: int = 28, vertical: str | None = None) -> dict
     }
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 @_auth_guarded
 def context(property_id: str, refresh: bool = False) -> dict[str, Any]:
     """Profile the property's live site: vertical, platform, framework, sitemap."""
     return ga4_context.build_property_context(property_id, force=refresh)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 @_auth_guarded
 def funnel(
     property_id: str,
@@ -261,35 +265,35 @@ def funnel(
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 @_auth_guarded
 def events(property_id: str, days: int = 7) -> dict[str, Any]:
     """List distinct events seen on the property."""
     return ga4_events.list_events(property_id, days=days)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 @_auth_guarded
 def check_events(property_id: str, event_names: list[str], days: int = 7) -> dict[str, Any]:
     """Check presence of specific events."""
     return ga4_events.check_events(property_id, event_names, days=days)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 @_auth_guarded
 def quality(property_id: str, days: int = 28) -> dict[str, Any]:
     """Run the data-quality audit (sampling, direct share, not-set share)."""
     return ga4_audit.run_quality(property_id, days=days)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 @_auth_guarded
 def conversions(property_id: str) -> dict[str, Any]:
     """Audit key-events (conversions) configuration."""
     return ga4_audit.run_conversions(property_id)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 @_auth_guarded
 def attribution(
     property_id: str, days: int = 28, primary_event: str = "purchase"
@@ -298,28 +302,28 @@ def attribution(
     return ga4_audit.run_attribution(property_id, days=days, primary_event=primary_event)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 @_auth_guarded
 def property_config(property_id: str) -> dict[str, Any]:
     """Property configuration audit."""
     return ga4_audit.run_property(property_id)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 @_auth_guarded
 def user_provided_data_settings(property_id: str) -> dict[str, Any]:
     """Read property UPD configuration; does not establish event consent."""
     return ga4_admin.get_user_provided_data_settings(property_id)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 @_auth_guarded
 def consent_diagnostics(property_id: str) -> dict[str, Any]:
     """Read UPD/identity settings and list the tag/export evidence still needed."""
     return ga4_admin.get_consent_diagnostics(property_id)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 @_auth_guarded
 def report(
     property_id: str,
@@ -349,21 +353,21 @@ def report(
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 @_auth_guarded
 def report_metadata(property_id: str, use_cache: bool = True) -> dict[str, Any]:
     """Discover standard/custom report fields; property 0 returns standard fields only."""
     return ga4_data.get_metadata(property_id, use_cache=use_cache)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 @_auth_guarded
 def conversion_metadata(property_id: str) -> dict[str, Any]:
     """Discover alpha conversion action identifiers and advertising report fields."""
     return ga4_advertising.conversion_metadata(property_id)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 @_auth_guarded
 def advertising_report(
     property_id: str,
@@ -389,7 +393,7 @@ def advertising_report(
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 @_auth_guarded
 def check_compatibility(
     property_id: str,
@@ -441,7 +445,7 @@ def propose_admin_write(
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 @_auth_guarded
 def admin_proposal_status(proposal_id: str, digest: str) -> dict[str, Any]:
     """Inspect a proposal's outcome. This tool cannot approve or execute a write."""
@@ -602,75 +606,75 @@ def delete_event_edit_rule(rule_name: str, confirm: bool = False) -> dict[str, A
     return _applied(ga4_admin.delete_event_edit_rule(rule_name))
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 @_auth_guarded
 def property_details(property_id: str) -> dict[str, Any]:
     """Fetch the property summary from the Admin API."""
     return ga4_admin.get_property_details(property_id)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 @_auth_guarded
 def data_streams(property_id: str) -> list[dict[str, Any]]:
     """List the data streams configured on the property."""
     return ga4_admin.list_data_streams(property_id)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 @_auth_guarded
 def custom_defs(property_id: str) -> dict[str, Any]:
     """List custom dimensions and metrics on the property."""
     return ga4_admin.list_custom_defs(property_id)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 @_auth_guarded
 def key_events(property_id: str) -> list[dict[str, Any]]:
     """List the key events (conversions) on the property."""
     return ga4_admin.list_key_events(property_id)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 @_auth_guarded
 def attribution_settings(property_id: str) -> dict[str, Any]:
     """Read the property's attribution settings."""
     return ga4_admin.get_attribution_settings(property_id)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 @_auth_guarded
 def reporting_identity(property_id: str) -> dict[str, Any]:
     """Read the selected reporting identity; does not change the property."""
     return ga4_admin.get_reporting_identity_settings(property_id)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 @_auth_guarded
 def list_audiences(property_id: str) -> list[dict[str, Any]]:
     """List the audiences on the property."""
     return ga4_admin.list_audiences(property_id)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 @_auth_guarded
 def list_event_rules(property_id: str, stream_id: str) -> dict[str, Any]:
     """List event edit and create rules for a data stream."""
     return ga4_admin.list_event_rules(property_id, stream_id)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 def list_segments() -> list[dict[str, Any]]:
     """List locally stored segment definitions."""
     return ga4_definitions.list_segments()
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 def list_saved_reports() -> list[dict[str, Any]]:
     """List locally stored custom report definitions."""
     return ga4_definitions.list_report_defs()
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 @_auth_guarded
 def run_saved_report(name: str, property_id: str, days: int | None = None) -> Any:
     """Run a saved custom report definition against a property."""
