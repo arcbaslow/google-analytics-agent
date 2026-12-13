@@ -1,9 +1,31 @@
+import asyncio
 import inspect
 from unittest import mock
 
 import ga4_auth
 import ga4_mcp
 import pytest
+
+
+def test_only_reads_are_annotated_read_only():
+    tools = {t.name: t.model_dump(by_alias=True) for t in asyncio.run(ga4_mcp.mcp.list_tools())}
+    not_read = {
+        name for name, t in tools.items() if not (t["annotations"] or {}).get("readOnlyHint")
+    }
+    assert not_read == {
+        "propose_admin_write",
+        "add_key_event",
+        "delete_key_event",
+        "create_audience",
+        "archive_audience",
+        "add_custom_dimension",
+        "add_custom_metric",
+        "archive_custom_dimension",
+        "archive_custom_metric",
+        "add_event_edit_rule",
+        "add_event_create_rule",
+        "delete_event_edit_rule",
+    }
 
 
 def test_benchmarks_tool_returns_vertical_bands():
