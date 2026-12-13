@@ -60,6 +60,9 @@ else:
 
 F = TypeVar("F", bound=Callable[..., Any])
 
+# The CLI keeps 10000; an MCP result lands in the model's context.
+DEFAULT_ROW_LIMIT = 200
+
 
 def _is_reauth_error(exc: BaseException) -> bool:
     """True for credential errors that a client fixes by re-authenticating:
@@ -154,9 +157,10 @@ def realtime_report(
     start_minutes_ago: int = 29,
     end_minutes_ago: int = 0,
     filter_dict: dict[str, Any] | None = None,
-    limit: int = 10000,
+    limit: int = DEFAULT_ROW_LIMIT,
 ) -> dict[str, Any]:
-    """Read uncached realtime rows; inspect completeness. Minute 30–59 needs GA360."""
+    """Read uncached realtime rows. complete=false means the rows are cut, not totals or a
+    top-N: raise limit. Minute 30–59 needs GA360."""
     return ga4_explore.realtime_report(
         property_id, metrics, dimensions, start_minutes_ago, end_minutes_ago, filter_dict, limit
     )
@@ -170,11 +174,12 @@ def comparison_report(
     dimensions: list[str],
     comparisons: list[dict[str, Any]],
     date_ranges: list[dict[str, str]],
-    limit: int = 10000,
+    limit: int = DEFAULT_ROW_LIMIT,
     page_size: int = 10000,
     max_pages: int = 10,
 ) -> dict[str, Any]:
-    """Compare named groups and dates within one property, preserving API rows and metadata."""
+    """Compare named groups and dates within one property, preserving API rows and metadata.
+    Rows are sorted by dimension: complete=false means a cut, not totals or a top-N; raise limit."""
     return ga4_explore.comparison_report(
         property_id, metrics, dimensions, comparisons, date_ranges, limit, page_size, max_pages
     )
@@ -317,10 +322,31 @@ def consent_diagnostics(property_id: str) -> dict[str, Any]:
 @mcp.tool()
 @_auth_guarded
 def report(
-    property_id: str, metrics: list[str], dimensions: list[str], days: int = 28
+    property_id: str,
+    metrics: list[str],
+    dimensions: list[str],
+    days: int = 28,
+    limit: int = DEFAULT_ROW_LIMIT,
 ) -> dict[str, Any]:
-    """Generic GA4 runReport."""
-    return ga4_data.run_report(property_id, metrics=metrics, dimensions=dimensions, days=days)
+    """Generic GA4 runReport: top rows by the first metric, or in date order (date dimensions
+    moved first) when a date dimension is present. incomplete_reason=row_limit means more
+    rows exist: raise limit (up to 100000, ten pages of 10000)."""
+    # Without it a cut report is the alphabetically first rows, not the largest ones. A trend
+    # moves its date dimensions first: run_report sorts by the dimensions in list order.
+    dates = [d for d in dimensions if d.startswith("date")]
+    if dates:
+        dimensions = dates + [d for d in dimensions if d not in dates]
+    order_bys = (
+        [{"metric": {"metric_name": metrics[0]}, "desc": True}] if metrics and not dates else None
+    )
+    return ga4_data.run_report(
+        property_id,
+        metrics=metrics,
+        dimensions=dimensions,
+        days=days,
+        limit=limit,
+        order_bys=order_bys,
+    )
 
 
 @mcp.tool()
@@ -347,9 +373,10 @@ def advertising_report(
     end_date: str,
     conversion_actions: list[str] | None = None,
     attribution_model: str = "DATA_DRIVEN",
-    limit: int = 10000,
+    limit: int = DEFAULT_ROW_LIMIT,
 ) -> dict[str, Any]:
-    """Explicit alpha advertising conversion report, separate from key-event reports."""
+    """Explicit alpha advertising conversion report, separate from key-event reports.
+    Rows are sorted by dimension: complete=false means a cut, not totals or a top-N; raise limit."""
     return ga4_advertising.run_conversion_report(
         property_id,
         metrics,
