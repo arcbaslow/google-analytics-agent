@@ -38,6 +38,8 @@
 
 ### Fixed
 
+- Legacy OAuth credentials saved with only a refresh token no longer fail with `KeyError: 'token'`; the first call fetches an access token and stores it.
+
 - Preserve official saved-comparison resource IDs in scrubbed metadata and reports so long IDs remain usable.
 
 - Preserve rendered CSV line endings when saving reports on Windows, preventing blank rows from double newline translation.
