@@ -1,16 +1,6 @@
----
-name: ga4-events-edit
-description: "Edit GA4 events via the Admin API. Wraps EventEditRule (rename/rewrite incoming events, modify parameters) and EventCreateRule (synthesize new events from existing ones). Per-data-stream. Triggers: 'rename an event', 'change event parameter', 'create event rule', 'modify event'."
-user-invokable: true
-argument-hint: "<property-id> [--stream <id>] [--list|--add-edit <file>|--add-create <file>|--delete <rule-name>]"
-license: MIT
-metadata:
-  author: Dilshat Rakhimov
-  version: "0.2.0"
-  category: ga4
----
-
 # GA4: Edit Events
+
+**Usage:** `/ga4 events-edit <property-id> [--stream <id>] [--list|--add-edit <file>|--add-create <file>|--delete <rule-name>]`
 
 EventCreateRule and EventEditRule live **per data stream**, not per property,
 so every command needs both `--property` and `--stream`.

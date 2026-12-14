@@ -1,16 +1,6 @@
----
-name: ga4-context
-description: "Extracts the property's web-stream URL from GA4, then fetches and analyzes the live website (homepage, robots.txt, sitemap.xml) to infer the vertical, framework, platform (Shopify / WordPress / etc.), SPA-vs-MPA rendering, language, and a sitemap-derived page-type inventory. The resulting profile is cached under ~/.claude/ga4-context/ so every other audit attaches it automatically."
-user-invokable: true
-argument-hint: "<property-id> [--refresh] [--show] [--delete]"
-license: MIT
-metadata:
-  author: Dilshat Rakhimov
-  version: "0.3.0"
-  category: ga4
----
-
 # GA4: Property Context
+
+**Usage:** `/ga4 context <property-id> [--refresh] [--show] [--delete]`
 
 The first thing the auditor needs to know is what the property *is*. The
 GA4 API can't tell you that - the data stream only points at a URL. This

@@ -1,16 +1,6 @@
----
-name: ga4-key-events
-description: "Create or delete GA4 key events (formerly Conversions) via the Admin API. Key events feed conversion reports, Google Ads import, and attribution. Limit: 30 per property."
-user-invokable: true
-argument-hint: "<property-id> [--list|--add <event-name> [--counting-method ONCE_PER_EVENT|ONCE_PER_SESSION]|--delete <name>]"
-license: MIT
-metadata:
-  author: Dilshat Rakhimov
-  version: "0.2.0"
-  category: ga4
----
-
 # GA4: Key Events (Conversions)
+
+**Usage:** `/ga4 key-events <property-id> [--list|--add <event-name> [--counting-method ONCE_PER_EVENT|ONCE_PER_SESSION]|--delete <name>]`
 
 Scope required: `analytics.edit`.
 

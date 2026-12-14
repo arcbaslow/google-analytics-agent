@@ -86,7 +86,7 @@ referrer drops).
 - **Anomalies**: Days or step transitions with unusual behavior
 - **Recommendations**: Prioritized (Critical > High > Medium > Low), focused on instrumentation and configuration fixes
 
-Load `references/recommended-events.md` when the funnel is the e-commerce
+Load `skills/ga4/references/recommended-events.md` when the funnel is the e-commerce
 preset.
 
 ## Benchmarkable metrics

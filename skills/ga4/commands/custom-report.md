@@ -1,19 +1,9 @@
----
-name: ga4-custom-report
-description: "Saved custom GA4 reports executed against the Data API runReport. Stored locally as JSON definitions (~/.claude/ga4-definitions/reports/). Render to JSON, CSV, HTML, or PDF. GA4 has no Explorations API; this skill replaces ad-hoc one-off runReport calls with named, reusable, version-controllable definitions."
-user-invokable: true
-argument-hint: "[--save <name> <def.json>] [--list] [--run <name> --property <id> [--days N] [--format md|html|pdf|json|csv] [--segment NAME] [--output PATH]]"
-license: MIT
-metadata:
-  author: Dilshat Rakhimov
-  version: "0.2.0"
-  category: ga4
----
-
 # GA4: Custom Reports
 
+**Usage:** `/ga4 report [--save <name> <def.json>] [--list] [--run <name> --property <id> [--days N] [--format md|html|pdf|json|csv] [--segment NAME] [--output PATH]]`
+
 Persist a Data API runReport definition once, run it many times with a single
-command. Supports segment overlay via the `ga4-segments` skill.
+command. Supports segment overlay via `/ga4 segment-defs`.
 
 Storage: `~/.claude/ga4-definitions/reports/<slug>.json`
 
@@ -44,7 +34,7 @@ These reads also have MCP tools `report_metadata` and `check_compatibility`.
 Compatibility checks Core fields only and may reject incompatible selections;
 they are not run automatically when executing saved reports. Metadata is
 cached for 15 minutes; compatibility is uncached. Both scrub responses.
-See [report fields](../../docs/REPORT_FIELDS.md) for filters and limits.
+See [report fields](../../../docs/REPORT_FIELDS.md) for filters and limits.
 
 | Intent | Command |
 |--------|---------|
