@@ -332,18 +332,28 @@ def report(
     days: int = 28,
     limit: int = DEFAULT_ROW_LIMIT,
 ) -> dict[str, Any]:
-    """Generic GA4 runReport: top rows by the first metric, or in date order (date dimensions
-    moved first) when a date dimension is present. incomplete_reason=row_limit means more
-    rows exist: raise limit (up to 100000, ten pages of 10000)."""
-    # Without it a cut report is the alphabetically first rows, not the largest ones. A trend
-    # moves its date dimensions first: run_report sorts by the dimensions in list order.
-    dates = [d for d in dimensions if d.startswith("date")]
+    """Return chronological rows when a calendar dimension is present, otherwise rank by
+    the first metric. An incomplete chronological prefix can omit later buckets or cut
+    the last breakdown bucket. Run a date-only rollup first, then break down the dates
+    of interest. Never sum ranked slices for period totals. Complete describes pagination.
+    """
+    calendar_dimensions = {
+        "date",
+        "dateHour",
+        "dateHourMinute",
+        "year",
+        "isoYear",
+        "yearMonth",
+        "yearWeek",
+        "isoYearIsoWeek",
+    }
+    dates = [d for d in dimensions if d in calendar_dimensions]
     if dates:
         dimensions = dates + [d for d in dimensions if d not in dates]
     order_bys = (
         [{"metric": {"metric_name": metrics[0]}, "desc": True}] if metrics and not dates else None
     )
-    return ga4_data.run_report(
+    result = ga4_data.run_report(
         property_id,
         metrics=metrics,
         dimensions=dimensions,
@@ -351,6 +361,24 @@ def report(
         limit=limit,
         order_bys=order_bys,
     )
+
+    if dates:
+        bucket = dates[0]
+        scope: dict[str, Any] = {"order": "chronological", "dimension": bucket}
+        values = [row.get(bucket) for row in result["rows"]]
+        if values and all(isinstance(v, str) and v.isascii() and v.isdigit() for v in values):
+            scope.update(
+                first_observed=values[0],
+                last_observed=values[-1],
+                observed_buckets=len(set(values)),
+            )
+            if result.get("complete") is False and len(dimensions) > 1:
+                scope["last_bucket_may_be_partial"] = True
+    elif metrics:
+        scope = {"order": "metric_desc", "metric": metrics[0]}
+    else:
+        return result
+    return {**result, "row_scope": scope}
 
 
 @mcp.tool(annotations=READ)
