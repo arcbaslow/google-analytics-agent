@@ -1,16 +1,6 @@
----
-name: ga4-custom-defs
-description: "Create or archive GA4 custom dimensions and custom metrics via the Admin API. Use when adding catalog brand/category dimensions for ecomm, exposing a custom event parameter as a reportable field, or cleaning up old definitions to free quota."
-user-invokable: true
-argument-hint: "<property-id> [--add-dim --parameter-name P --display-name D --scope EVENT|USER|ITEM] [--add-metric --parameter-name P --display-name D --measurement-unit STANDARD|...] [--archive-dim NAME] [--archive-metric NAME]"
-license: MIT
-metadata:
-  author: Dilshat Rakhimov
-  version: "0.2.0"
-  category: ga4
----
-
 # GA4: Custom Dimensions and Metrics
+
+**Usage:** `/ga4 custom-defs <property-id> [--add-dim --parameter-name P --display-name D --scope EVENT|USER|ITEM] [--add-metric --parameter-name P --display-name D --measurement-unit STANDARD|...] [--archive-dim NAME] [--archive-metric NAME]`
 
 Scope required: `analytics.edit`.
 

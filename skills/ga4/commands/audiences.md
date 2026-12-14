@@ -1,16 +1,6 @@
----
-name: ga4-audiences
-description: "Manage GA4 Audiences via the Admin API. Create, list, archive, rename. Audiences are stored cohorts based on event/dimension filters, usable in reports and Google Ads. Triggers: 'create audience', 'audience definition', 'cohort builder', 'high-intent users'."
-user-invokable: true
-argument-hint: "<property-id> [--list|--create <file>|--archive <name>|--rename <name>]"
-license: MIT
-metadata:
-  author: Dilshat Rakhimov
-  version: "0.2.0"
-  category: ga4
----
-
 # GA4: Audiences
+
+**Usage:** `/ga4 audiences <property-id> [--list|--create <file>|--archive <name>|--rename <name>]`
 
 Audiences are **immutable post-create** for their filter clauses - only
 `display_name` and `description` can be changed afterward. To alter the

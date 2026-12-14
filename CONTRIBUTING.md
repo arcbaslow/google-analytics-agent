@@ -66,7 +66,7 @@ PR refs `(#NNN)` only when one exists.
 ## What I'll accept
 
 The repo is in maintenance mode. New features require an explicit owner
-decision, as described in CLAUDE.md. Bugfixes and documentation corrections
+decision. Bugfixes and documentation corrections
 do not require a new feature decision.
 
 - Bug fixes with a regression test

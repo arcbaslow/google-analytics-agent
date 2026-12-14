@@ -4,6 +4,10 @@
 
 ### Changed
 
+- Breaking for plugin users: the plugin ships one skill, `ga4`. The separate `ga4-*` skills are now files under `skills/ga4/commands/`, so direct commands such as `/ga4-audit` are gone; use `/ga4 audit`.
+
+- `AGENTS.md` is a short shared guide that `CLAUDE.md` and `GEMINI.md` import. The command tables moved to `docs/COMMANDS.md` and the behaviour notes to `docs/BEHAVIOR.md`.
+
 - MCP read tools carry `readOnlyHint: true`, so hosts can tell them from the write tools. Needs `mcp>=1.7`.
 
 - MCP report tools return 200 rows by default instead of 10000; the CLI keeps 10000. MCP `report` takes `limit` and orders rows by its first metric, descending, unless a date dimension is present: then date dimensions move first and rows come in date order.

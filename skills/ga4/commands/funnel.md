@@ -1,16 +1,6 @@
----
-name: ga4-funnel
-description: "GA4 step-by-step funnel analysis. Builds an N-step funnel from any list of event names, computes step conversion and drop-off rates, identifies the leakiest step, and supports breakdown by a single dimension. Use when user says 'funnel', 'drop-off', 'where are users dropping', 'conversion rate'."
-user-invokable: true
-argument-hint: "<property-id> [--days N] [--steps e1,e2,...] [--preset ecomm] [--breakdown <dim>] [--check-postpayment]"
-license: MIT
-metadata:
-  author: Dilshat Rakhimov
-  version: "0.2.0"
-  category: ga4
----
-
 # GA4 Funnel Analysis
+
+**Usage:** `/ga4 funnel <property-id> [--days N] [--steps e1,e2,...] [--preset ecomm] [--breakdown <dim>] [--check-postpayment]`
 
 ## Process
 

@@ -133,7 +133,7 @@ python scripts/ga4_definitions.py --list-segments
 python scripts/ga4_benchmarks.py --list-verticals
 ```
 
-The [router](skills/ga4/SKILL.md) provides `/ga4 audit`, `/ga4 funnel`, `/ga4 events`, `/ga4 audiences` and other agent commands. [AGENTS.md](AGENTS.md) documents the equivalent Python calls for other runtimes.
+The [router](skills/ga4/SKILL.md) provides `/ga4 audit`, `/ga4 funnel`, `/ga4 events`, `/ga4 audiences` and other agent commands. The [command reference](docs/COMMANDS.md) documents the equivalent Python calls for other runtimes.
 
 Additional adapters have separate, explicit contracts:
 
