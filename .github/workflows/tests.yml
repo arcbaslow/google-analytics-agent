@@ -43,3 +43,22 @@ jobs:
 
       - name: Run mocked tests with production coverage
         run: pytest scripts/ -q --cov=scripts --cov-report=term-missing --cov-fail-under=93
+
+  installed-mcp:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        mcp: ["mcp==1.30.0", "mcp>=2,<3"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install wheel and check offline MCP discovery
+        run: |
+          python -m pip wheel --no-deps --wheel-dir dist .
+          wheel=$(echo dist/*.whl)
+          python -m pip install "${wheel}[mcp]" "${{ matrix.mcp }}" -c constraints/minimum-google.txt
+          python -m pip check
+          python .github/scripts/smoke_mcp.py

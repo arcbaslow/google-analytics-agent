@@ -8,11 +8,11 @@
 
 - `AGENTS.md` is a short shared guide that `CLAUDE.md` and `GEMINI.md` import. The command tables moved to `docs/COMMANDS.md` and the behaviour notes to `docs/BEHAVIOR.md`.
 
-- MCP read tools carry `readOnlyHint: true`, so hosts can tell them from the write tools. Needs `mcp>=1.7`.
+- MCP read tools carry `readOnlyHint: true`, so hosts can tell them from the write tools.
 
 - MCP report tools return 200 rows by default instead of 10000; the CLI keeps 10000. MCP `report` takes `limit` and orders rows by its first metric, descending, unless a date dimension is present: then date dimensions move first and rows come in date order.
 
-- Support MCP SDK 2.x (`MCPServer`) as well as 1.x (`FastMCP`); the MCP dependency range is now `mcp>=1.2,<3`.
+- Support MCP SDK 2.x (`MCPServer`) as well as 1.x (`FastMCP`); the MCP dependency range is now `mcp>=1.30,<3`.
 
 - Measure production-only coverage at the existing 93% CI floor, with real SDK request contracts for all 15 Admin writers and offline SQL semantics tests.
 
