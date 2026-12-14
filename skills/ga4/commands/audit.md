@@ -1,16 +1,6 @@
----
-name: ga4-audit
-description: "Full GA4 account audit with parallel agent delegation. Profiles the property's live site for vertical and platform context, runs data-quality and event-taxonomy gates, then fans out funnel, segments, conversions, attribution, and property-configuration agents. Findings can include unverified heuristic comparisons and rendered to markdown, HTML, or PDF. Use when user says 'audit', 'full analysis', 'analyze my GA4', 'account health check'."
-user-invokable: true
-argument-hint: "<property-id> [--days N] [--funnel-steps e1,e2,...] [--vertical V] [--format md|html|pdf] [--output PATH]"
-license: MIT
-metadata:
-  author: Dilshat Rakhimov
-  version: "0.3.0"
-  category: ga4
----
-
 # Full GA4 Audit
+
+**Usage:** `/ga4 audit <property-id> [--days N] [--funnel-steps e1,e2,...] [--vertical V] [--format md|html|pdf] [--output PATH]`
 
 ## Process
 
@@ -142,7 +132,7 @@ that rows were removed. New metadata fields depend on the installed SDK.
 Benchmark tables and comparisons are labeled `source_status: unverified_heuristic`.
 Their p25/p50/p75 names are legacy band labels, not verified population
 percentiles. Do not present them as evidence of industry performance or use
-them alone to set severity. See [the source review](../../docs/ROADMAP.md).
+them alone to set severity. See [the source review](../../../docs/ROADMAP.md).
 
 Read the selected reporting identity with
 `python scripts/ga4_admin.py --property X --reporting-identity --json`

@@ -1,27 +1,17 @@
----
-name: ga4-segment-defs
-description: "Saved GA4 segment definitions stored as local JSON. GA4 has no stored Segment resource - segments only exist inside Explorations. This skill saves filter expressions to ~/.claude/ga4-definitions/segments/ and applies them as dimensionFilter on Data API runReport calls. Use for reusable cohorts on the public API. For stored cohorts that work in GA4 reports and Google Ads, use ga4-audiences. For funnel drop-off cohort analysis, use ga4-segments."
-user-invokable: true
-argument-hint: "[--save <name> --field F --op OP --value V] [--save-json <name> <path>] [--list] [--delete <name>]"
-license: MIT
-metadata:
-  author: Dilshat Rakhimov
-  version: "0.2.0"
-  category: ga4
----
-
 # GA4: Saved Segment Definitions
+
+**Usage:** `/ga4 segment-defs [--save <name> --field F --op OP --value V] [--save-json <name> <path>] [--list] [--delete <name>]`
 
 GA4 has no public Segment API. We persist filter expressions locally and inject
 them into `runReport` calls - same effect for analytics, but they do not
 propagate to the GA4 UI or to Google Ads. Users who need cohorts visible inside
-GA4 should use the `ga4-audiences` skill instead. For funnel drop-off cohort
-analysis (read-only), use `ga4-segments`.
+GA4 should use `/ga4 audiences` instead. For funnel drop-off cohort
+analysis (read-only), use `/ga4 segments`.
 
 Storage: `~/.claude/ga4-definitions/segments/<slug>.json`
 
 No API call is made by this skill; auth is only needed when a segment is
-applied to a runReport via `ga4-custom-report`.
+applied to a runReport via `/ga4 report`.
 
 ## Commands
 
