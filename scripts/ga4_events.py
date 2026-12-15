@@ -44,7 +44,7 @@ def list_events(property_id, days=7):
 @scrub_response
 @read_operation
 def check_events(property_id, event_names, days=7):
-    """Check which listed events fired in the window."""
+    """Report observed counts and the coverage of the filtered event report."""
     in_list = ",".join(event_names)
     report = run_report(
         property_id=property_id,
@@ -52,13 +52,54 @@ def check_events(property_id, event_names, days=7):
         dimensions=["eventName"],
         filter_expr=f"eventName IN ({in_list})",
         days=days,
+        include_metadata=True,
     )
-    fired = {row["eventName"]: int(float(row["eventCount"])) for row in report["rows"]}
+    reasons = _coverage_reasons(report)
+    fired = {}
+    for row in report["rows"]:
+        name = row.get("eventName") if isinstance(row, dict) else None
+        count = row.get("eventCount") if isinstance(row, dict) else None
+        if not isinstance(name, str) or not str(count).isascii() or not str(count).isdecimal():
+            reasons.add("invalid_event_row")
+            continue
+        if name in fired:
+            raise ValueError("duplicate event name in event report")
+        fired[name] = int(count)
     result = {}
     for name in event_names:
         count = fired.get(name, 0)
-        result[name] = {"present": count > 0, "event_count": count}
-    return {"events": result, "window_days": days}
+        if count > 0 or not reasons:
+            result[name] = {"present": count > 0, "event_count": count}
+        else:
+            result[name] = {"present": None, "event_count": None}
+    return {"events": result, "window_days": days, "coverage_reasons": sorted(reasons)}
+
+
+def _coverage_reasons(report):
+    reasons = set()
+    if report.get("complete") is not True:
+        reasons.add("incomplete_pages")
+    metadata = report.get("metadata")
+    pages = metadata.get("pages") if isinstance(metadata, dict) else None
+    if not isinstance(pages, list) or not pages or len(pages) != report.get("pages_fetched"):
+        return reasons | {"metadata_unavailable"}
+    for page in pages:
+        if not isinstance(page, dict):
+            reasons.add("metadata_unavailable")
+            continue
+        for key, expected in (
+            ("sampling", list),
+            ("data_truncation_reasons", list),
+            ("data_loss_from_other_row", bool),
+            ("subject_to_thresholding", bool),
+        ):
+            if not isinstance(page.get(key), expected):
+                reasons.add("metadata_unavailable")
+            elif page[key]:
+                reasons.add(key)
+        if page.get("empty_reason"):
+            reasons.add("empty_reason")
+    return reasons
 
 
 @scrub_response
