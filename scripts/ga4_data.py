@@ -383,6 +383,13 @@ def _serialize_run_report(response, include_metadata=False):
         metadata_pb = getattr(response.metadata, "_pb", None)
         if isinstance(metadata_pb, Message):
             raw_meta = MessageToDict(metadata_pb, preserving_proto_field_name=True)
+            if (
+                response._pb.HasField("metadata")
+                and "data_truncation_reasons" in metadata_pb.DESCRIPTOR.fields_by_name
+            ):
+                out["metadata"]["data_truncation_reasons"] = []
+            if "subject_to_thresholding" in metadata_pb.DESCRIPTOR.fields_by_name:
+                out["metadata"]["subject_to_thresholding"] = metadata_pb.subject_to_thresholding
             for field in (
                 "section",
                 "subject_to_thresholding",
